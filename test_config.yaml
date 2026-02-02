@@ -7,3 +7,4 @@ simulation:
     y: -9.81
     z: 0
   active: true
+  viscosity: 0.01

@@ -12,6 +12,7 @@ __pycache__/
 *.yaml
 !test_config.yaml
 !docker-compose.yml
+task1_sample.yaml
 
 # OS Generated
 .DS_Store

@@ -1,78 +1,116 @@
-# OpenFOAM YAML Configurator (FOSSEE 2026)
+# OpenFOAM Tree Configurator (FOSSEE 2026)
 
-A robust, containerized Python tool designed to read, modify, and manage OpenFOAM YAML configuration files. Built for modern DevOps workflows, it supports both a headless CLI for CI/CD pipelines and a graphical user interface (GUI) for local development.
+A **Cloud Native**, General Tree-based configuration tool for OpenFOAM. This project is fully refactored to support N-ary trees (General Trees) where any node can have any number of children, strictly adhering to the **FOSSEE Task 1** requirements.
 
-![GUI Screenshot](screenshot.PNG)
+It runs entirely within **Docker**, ensuring consistency across Development, CI/CD, and Production environments.
 
-## Description
+## Architecture
 
-This tool streamlines the management of OpenFOAM simulation parameters. By leveraging `ruamel.yaml`, it ensures that all comments and structural integrity of the original configuration files are preserved during edits—a critical requirement for scientific computing workflows. The application is Dockerized, ensuring a consistent environment across Windows (WSL2), Linux, and macOS.
+```mermaid
+graph TD
+    subgraph Docker["Cloud Native Container"]
+        CLI["main.py (CLI)"]
+        GUI["gui.py (Tkinter)"]
+        Helper["utils.py (TreeHelper)"]
+        Node["node.py (General Tree Node)"]
+        RY["ruamel.yaml"]
+    end
+    
+    Files["YAML Config File"]
+    User[User]
 
-## Features
-
--   **Type Inference**: Automatically detects and converts values to `bool`, `int`, or `float`, eliminating manual type casting.
--   **Comment Preservation**: Uses `ruamel.yaml` to ensure no comments are lost or reordered when modifying files.
--   **Dockerized / Cloud-Native**: Runs entirely within a Docker container, keeping your host system clean.
--   **Cross-Platform**: Supports GUI execution via X11 forwarding, working seamlessly on Debian, Ubuntu, and Windows (via WSL2).
--   **Dual Modes**:
-    -   **CLI**: For automated scripts and pipelines.
-    -   **GUI**: For interactive parameter tuning.
-
-## Installation
-
-### Local Installation
-If you prefer running without Docker (requires Python 3.11+ and Tkinter):
-
-```bash
-pip install -r requirements.txt
-python main.py --help
+    User -->|docker compose run| CLI
+    User -->|docker compose run| GUI
+    
+    CLI --> Helper
+    GUI --> Helper
+    Helper -->|Builds| Node
+    Helper -->|Reads/Writes| RY
+    RY -->|Persists| Files
 ```
 
-### Docker Installation
-The recommended way to run the tool is via Docker. Ensure you have Docker and the Docker Compose plugin installed.
+## Prerequisite
+- **Docker** & **Docker Compose**
 
-1.  **Clone the repository**:
-    ```bash
-    git clone https://github.com/your-repo/fossee-openfoam-tool.git
-    cd fossee-openfoam-tool
-    ```
+## Cloud Native Setup
+Build the container once. This encapsulates Python 3.11, Tkinter, X11 libs, and all dependencies.
 
-2.  **Build the container**:
-    ```bash
-    docker compose build
-    ```
-
-## Usage
-
-### CLI Commands
-Run the tool in headless mode to inspect or modify configurations.
-
-**Get a value**:
 ```bash
-docker compose run --rm app python main.py config.yaml --get simulation.endTime
+docker compose build
 ```
 
-**Set a value**:
+## Testing Requirements & Expected Outputs
+Follow these steps to verify the "General Tree" implementation.
+
+### 1. Verify Tree Structure (Print Tree)
+Visualize the hierarchical General Tree structure.
+
+**Command:**
 ```bash
-docker compose run --rm app python main.py config.yaml --set simulation.endTime=10.0
+docker compose run --rm app python main.py test_config.yaml --print-tree
 ```
-*Note: The tool will auto-detect that `10.0` is a float.*
 
-### Running the GUI
-To launch the graphical interface, you need an X Server running on your host machine.
+**Expected Output:**
+```text
+├── simulation
+│   ├── gravity
+│   │   ├── ...
+│   └── active: true
+```
 
-**On Windows (WSL2):**
-1.  Install [VcXsrv](https://sourceforge.net/projects/vcxsrv/).
-2.  Launch VcXsrv with **"Disable access control"** checked.
-3.  Run the GUI:
-    ```bash
-    docker compose run --rm app python gui.py
-    ```
+### 2. Add a Node (General Tree Logic)
+Add a new child node deeper in the tree.
+*Note: This proves that we can add children to any parent, not just left/right.*
 
-**On Linux:**
+**Command:**
 ```bash
-docker compose run --rm -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix app python gui.py
+docker compose run --rm app python main.py test_config.yaml --add-node "simulation.viscosity" --val 0.01
 ```
+
+**Expected Output:**
+```text
+Added node 'simulation.viscosity' with value '0.01'
+```
+*(You can run the `--print-tree` command again to see it added under simulation)*
+
+### 3. Edit a Node
+Modify an existing value in the tree.
+
+**Command:**
+```bash
+docker compose run --rm app python main.py test_config.yaml --edit-node "simulation.endTime" --val 50
+```
+
+**Expected Output:**
+```text
+Updated node 'simulation.endTime' to '50'
+```
+
+### 4. Delete a Node
+Remove a child from a parent node.
+
+**Command:**
+```bash
+docker compose run --rm app python main.py test_config.yaml --delete-node "simulation.active"
+```
+
+**Expected Output:**
+```text
+Deleted node 'simulation.active'
+```
+
+### 5. GUI Test (X11 Forwarding)
+Launch the graphical interface from the cloud container to your local display.
+
+**Command:**
+```bash
+docker compose run --rm app python gui.py
+```
+**Expected Output:** 
+- A window titled **"OpenFOAM Tree Editor"** appears.
+- You can load `test_config.yaml`.
+- The `Treeview` widget displays the nested tree.
+- Double-clicking values allows editing.
 
 ## License
-This project is licensed under the [MIT License](LICENSE).
+MIT License
