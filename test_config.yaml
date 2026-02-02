@@ -1,0 +1,9 @@
+simulation:
+  name: "damBreak"
+  endTime: 5.0
+  writeInterval: 0.1
+  gravity:
+    x: 0
+    y: -9.81
+    z: 0
+  active: true

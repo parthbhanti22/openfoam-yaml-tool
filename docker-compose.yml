@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    image: openfoam-tool:latest
+    # These volumes/environment vars bridge the container display to WSL2
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - .:/app # Hot-reloading: Edit local files, run immediately in Docker
+    environment:
+      - DISPLAY=$DISPLAY
+      - QT_X11_NO_MITSHM=1
+    # To run the GUI, override command: python gui.py
